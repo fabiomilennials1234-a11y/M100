@@ -13,7 +13,7 @@ import { MemoryService } from './memory/memory.service';
 import { PrismaService } from './prisma/prisma.service';
 import { CryptoService } from './crypto/crypto.service';
 import {
-  AIAction, DomainEvent, ROUTING_PORT,
+  AIAction, DomainEvent, ROUTING_PORT, PREFERRED_AGENT_PORT,
   CONVERSATION_PORT, AI_PORT, CHANNEL_PORT, GUARDRAIL_PORT, SUMMARY_PORT,
 } from '@motor100/shared';
 import { ConfigService } from '@nestjs/config';
@@ -97,6 +97,7 @@ describe('E2E Integration — happy path', () => {
         { provide: TRACING_PROVIDER, useValue: new NoopTracingProvider() },
         { provide: REDIS_CLIENT, useValue: { incr: jest.fn().mockResolvedValue(1), ttl: jest.fn().mockResolvedValue(-1), expire: jest.fn() } },
         { provide: ROUTING_PORT, useValue: { assignBestAgent: jest.fn().mockResolvedValue({ assigned: false, reason: 'no_agent_available' }) } },
+        { provide: PREFERRED_AGENT_PORT, useValue: { resolvePreferredAgent: jest.fn().mockResolvedValue(null) } },
         { provide: CONVERSATION_PORT, useExisting: ConversationService },
         { provide: AI_PORT, useExisting: AiService },
         { provide: CHANNEL_PORT, useExisting: ChannelService },

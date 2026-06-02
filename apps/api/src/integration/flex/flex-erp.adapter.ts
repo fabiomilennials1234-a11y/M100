@@ -175,6 +175,17 @@ export class FlexErpAdapter implements ErpQueryPort {
 
   /** Today's date in MM/DD/YYYY, anchored to the business timezone (BRT), not the
    *  server's — avoids off-by-one near UTC midnight. en-US locale yields MM/DD/YYYY. */
+  async getSellerByCustomer(cdCliente: number): Promise<number | null> {
+    const params = new URLSearchParams({ cdCliente: String(cdCliente) });
+    const data = await this.authedGet(
+      `${this.baseUrl}/Vendedor/getByCliente?${params.toString()}`,
+    );
+    const row = Array.isArray(data) ? data[0] : data;
+    // Coerce: Flex may return cdVendedor as a string; 0/invalid → no seller.
+    const cdVendedor = Number((row as any)?.cdVendedor);
+    return Number.isFinite(cdVendedor) && cdVendedor > 0 ? cdVendedor : null;
+  }
+
   private todayMMDDYYYY(): string {
     return new Intl.DateTimeFormat('en-US', {
       timeZone: 'America/Sao_Paulo',

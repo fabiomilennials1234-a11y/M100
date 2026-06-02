@@ -32,4 +32,12 @@ export class AgentService {
   async findById(agentId: string) {
     return this.prisma.agent.findUnique({ where: { id: agentId } });
   }
+
+  async findByVendedor(cdVendedor: number) {
+    // Deterministic when more than one agent maps to the same vendedor.
+    return this.prisma.agent.findFirst({
+      where: { cdVendedor },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
 }

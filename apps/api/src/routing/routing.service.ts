@@ -10,7 +10,10 @@ export class RoutingService implements RoutingPort {
     @Inject(AGENT_PORT) private readonly agentPort: AgentPort,
   ) {}
 
-  async assignBestAgent(conversationId: string): Promise<RoutingResult> {
+  async assignBestAgent(
+    conversationId: string,
+    preferredAgentId?: string,
+  ): Promise<RoutingResult> {
     const agents = await this.agentPort.findAvailable();
 
     if (agents.length === 0) {
@@ -30,6 +33,17 @@ export class RoutingService implements RoutingPort {
 
     if (eligible.length === 0) {
       return { assigned: false, reason: 'all_agents_at_capacity' };
+    }
+
+    // Directed handoff: if the customer's linked vendedor is eligible, prefer it.
+    if (preferredAgentId) {
+      const preferred = eligible.find(({ agent }) => agent.id === preferredAgentId);
+      if (preferred) {
+        return { assigned: true, agentId: preferred.agent.id };
+      }
+      this.logger.warn(
+        `Preferred agent ${preferredAgentId} not eligible (offline/at-capacity/removed) — falling back to least-busy`,
+      );
     }
 
     eligible.sort((a, b) => a.activeCount - b.activeCount);

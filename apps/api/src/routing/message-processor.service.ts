@@ -5,7 +5,9 @@ import { Queue, Job } from 'bullmq';
 import {
   AIAction, DomainEvent, TracingProvider, RoutingPort,
   ROUTING_PORT, CONVERSATION_PORT, AI_PORT, CHANNEL_PORT, GUARDRAIL_PORT, SUMMARY_PORT,
+  PREFERRED_AGENT_PORT,
   ConversationPort, AIProvider, ChannelSender, GuardrailPort, SummaryPort,
+  PreferredAgentPort,
 } from '@motor100/shared';
 import { TRACING_PROVIDER } from '../tracing/tracing.constants';
 
@@ -29,7 +31,21 @@ export class MessageProcessorService {
     @Inject(TRACING_PROVIDER) private readonly tracing: TracingProvider,
     private readonly events: EventEmitter2,
     @Inject(ROUTING_PORT) private readonly routing: RoutingPort,
+    @Inject(PREFERRED_AGENT_PORT) private readonly preferredAgent: PreferredAgentPort,
   ) {}
+
+  /**
+   * Resolves the directed-handoff agent for a phone, degrading to none on error
+   * — a failure to reach the ERP/identity must not break the handoff itself.
+   */
+  private async resolvePreferred(phone: string): Promise<string | undefined> {
+    try {
+      return (await this.preferredAgent.resolvePreferredAgent(phone)) ?? undefined;
+    } catch (error) {
+      this.logger.warn(`Preferred-agent resolution failed (${error}) — generic handoff`);
+      return undefined;
+    }
+  }
 
   @OnEvent(DomainEvent.DEBOUNCE_FLUSHED)
   async handleDebounceFlushed(payload: {
@@ -98,7 +114,11 @@ export class MessageProcessorService {
           const spanHandoff = trace.startSpan('conversation.handoff');
           await this.conversation.requestHandoff(conversation.id);
 
-          const routingResult = await this.routing.assignBestAgent(conversation.id);
+          const preferredAgentId = await this.resolvePreferred(phone);
+          const routingResult = await this.routing.assignBestAgent(
+            conversation.id,
+            preferredAgentId,
+          );
           if (routingResult.assigned) {
             await this.conversation.assignAgent(conversation.id, routingResult.agentId);
             this.events.emit(DomainEvent.HANDOFF_COMPLETED, {
@@ -126,7 +146,11 @@ export class MessageProcessorService {
         await this.conversation.requestHandoff(conversation.id);
 
         const spanRouting = trace.startSpan('routing.assignBestAgent');
-        const routingResult = await this.routing.assignBestAgent(conversation.id);
+        const preferredAgentId = await this.resolvePreferred(phone);
+        const routingResult = await this.routing.assignBestAgent(
+          conversation.id,
+          preferredAgentId,
+        );
         spanRouting.end(routingResult);
 
         if (routingResult.assigned) {

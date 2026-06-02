@@ -129,6 +129,7 @@ model Agent {
   role          AgentRole         @default(attendant)
   availability  AgentAvailability @default(offline)
   maxConcurrent Int               @default(5) @map("max_concurrent")
+  cdVendedor    Int?              @map("cd_vendedor") // vínculo com o vendedor no ERP Flex
   createdAt     DateTime          @default(now()) @map("created_at")
   updatedAt     DateTime          @updatedAt @map("updated_at")
 

@@ -10,6 +10,7 @@ import { ChannelModule } from '../channel';
 import { GuardrailModule } from '../guardrail';
 import { SummaryModule } from '../summary';
 import { AgentModule } from '../agent';
+import { IntegrationModule } from '../integration';
 import {
   ROUTING_PORT, AGENT_PORT,
   CONVERSATION_PORT, AI_PORT, CHANNEL_PORT, GUARDRAIL_PORT, SUMMARY_PORT,
@@ -32,6 +33,7 @@ import { SummaryService } from '../summary/summary.service';
     GuardrailModule,
     SummaryModule,
     AgentModule,
+    IntegrationModule,
   ],
   providers: [
     RoutingService,
