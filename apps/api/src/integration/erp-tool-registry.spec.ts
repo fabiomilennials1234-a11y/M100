@@ -169,6 +169,30 @@ describe('ErpToolRegistry', () => {
     expect(result).toEqual({ codigos: ['7891234567890'] });
   });
 
+  it.each([
+    [{ idItem: 116422 }, 116422],
+    [{ idItem: '116422' }, 116422],
+    [{}, 0],
+    [{ idItem: null }, 0],
+  ])('coerces get_vehicle_fitment idItem %j to %j', async (args, expected) => {
+    const { registry, erp } = setup();
+    erp.getProductVehicles.mockResolvedValue([]);
+    await registry.dispatch('get_vehicle_fitment', args as any, CTX);
+    expect(erp.getProductVehicles).toHaveBeenCalledWith(expected);
+  });
+
+  it.each([
+    [{ idItem: 106 }, 106],
+    [{ idItem: '106' }, 106],
+    [{}, 0],
+    [{ idItem: null }, 0],
+  ])('coerces get_product_barcode idItem %j to %j', async (args, expected) => {
+    const { registry, erp } = setup();
+    erp.getProductBarcode.mockResolvedValue([]);
+    await registry.dispatch('get_product_barcode', args as any, CTX);
+    expect(erp.getProductBarcode).toHaveBeenCalledWith(expected);
+  });
+
   it('refuses check_order_status when the customer is not identified', async () => {
     const { registry, erp, identity } = setup();
     (identity.getBinding as jest.Mock).mockResolvedValue(null);

@@ -188,12 +188,13 @@ export class FlexErpAdapter implements ErpQueryPort {
       : Array.isArray((data as any)?.veiculos)
         ? (data as any).veiculos
         : [];
+    const str = (x: unknown): string | null => (x == null ? null : String(x));
     return rows.map((v) => ({
       montadora: v.montadora ?? '',
       modelo: v.modelo ?? '',
-      anoInicio: v.anoInicio ?? null,
-      anoFim: v.anoFim ?? null,
-      complemento: v.complemento ?? null,
+      anoInicio: str(v.anoInicio), // Flex may send the year as a number
+      anoFim: str(v.anoFim),
+      complemento: str(v.complemento),
     }));
   }
 
@@ -204,8 +205,12 @@ export class FlexErpAdapter implements ErpQueryPort {
     );
     const rows: any[] = Array.isArray(data) ? data : [];
     return rows
-      .map((r) => r?.codigoBarras ?? r?.codBarras ?? r?.gtin)
-      .filter((c): c is string => typeof c === 'string' && c.trim() !== '');
+      .map((r) => {
+        // Flex may send the barcode as a number; coerce before filtering.
+        const c = r?.codigoBarras ?? r?.codBarras ?? r?.gtin;
+        return c == null ? '' : String(c);
+      })
+      .filter((c) => c.trim() !== '');
   }
 
   async getSellerByCustomer(cdCliente: number): Promise<number | null> {

@@ -451,6 +451,25 @@ describe('FlexErpAdapter.getProductVehicles', () => {
 
     expect(await adapter.getProductVehicles(1)).toEqual([]);
   });
+
+  it('coerces numeric years to strings (DTO contract)', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({
+      data: { veiculos: [{ montadora: 'FIAT', modelo: 'PALIO', anoInicio: 2022, anoFim: 2023 }] },
+    });
+
+    const fitment = await adapter.getProductVehicles(1);
+    expect(fitment[0].anoInicio).toBe('2022');
+    expect(fitment[0].anoFim).toBe('2023');
+    expect(fitment[0].complemento).toBeNull();
+  });
+
+  it('returns empty when veiculos is present but not an array', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: { veiculos: 'nope' } });
+
+    expect(await adapter.getProductVehicles(1)).toEqual([]);
+  });
 });
 
 describe('FlexErpAdapter.getProductBarcode', () => {
@@ -475,6 +494,22 @@ describe('FlexErpAdapter.getProductBarcode', () => {
     mockedAxios.get.mockResolvedValueOnce({ data: null });
 
     expect(await adapter.getProductBarcode(1)).toEqual([]);
+  });
+
+  it('coerces numeric barcodes to strings', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: [{ codigoBarras: 7891234567890 }] });
+
+    expect(await adapter.getProductBarcode(1)).toEqual(['7891234567890']);
+  });
+
+  it('falls back to codBarras then gtin field names', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({
+      data: [{ codBarras: '111' }, { gtin: '222' }],
+    });
+
+    expect(await adapter.getProductBarcode(1)).toEqual(['111', '222']);
   });
 });
 
