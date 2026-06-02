@@ -5,7 +5,9 @@ import { Queue, Job } from 'bullmq';
 import {
   AIAction, DomainEvent, TracingProvider, RoutingPort,
   ROUTING_PORT, CONVERSATION_PORT, AI_PORT, CHANNEL_PORT, GUARDRAIL_PORT, SUMMARY_PORT,
+  PREFERRED_AGENT_PORT,
   ConversationPort, AIProvider, ChannelSender, GuardrailPort, SummaryPort,
+  PreferredAgentPort,
 } from '@motor100/shared';
 import { TRACING_PROVIDER } from '../tracing/tracing.constants';
 
@@ -29,6 +31,7 @@ export class MessageProcessorService {
     @Inject(TRACING_PROVIDER) private readonly tracing: TracingProvider,
     private readonly events: EventEmitter2,
     @Inject(ROUTING_PORT) private readonly routing: RoutingPort,
+    @Inject(PREFERRED_AGENT_PORT) private readonly preferredAgent: PreferredAgentPort,
   ) {}
 
   @OnEvent(DomainEvent.DEBOUNCE_FLUSHED)
@@ -98,7 +101,11 @@ export class MessageProcessorService {
           const spanHandoff = trace.startSpan('conversation.handoff');
           await this.conversation.requestHandoff(conversation.id);
 
-          const routingResult = await this.routing.assignBestAgent(conversation.id);
+          const preferredAgentId = await this.preferredAgent.resolvePreferredAgent(phone);
+          const routingResult = await this.routing.assignBestAgent(
+            conversation.id,
+            preferredAgentId ?? undefined,
+          );
           if (routingResult.assigned) {
             await this.conversation.assignAgent(conversation.id, routingResult.agentId);
             this.events.emit(DomainEvent.HANDOFF_COMPLETED, {
@@ -126,7 +133,11 @@ export class MessageProcessorService {
         await this.conversation.requestHandoff(conversation.id);
 
         const spanRouting = trace.startSpan('routing.assignBestAgent');
-        const routingResult = await this.routing.assignBestAgent(conversation.id);
+        const preferredAgentId = await this.preferredAgent.resolvePreferredAgent(phone);
+        const routingResult = await this.routing.assignBestAgent(
+          conversation.id,
+          preferredAgentId ?? undefined,
+        );
         spanRouting.end(routingResult);
 
         if (routingResult.assigned) {

@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MessageProcessorService } from './message-processor.service';
 import {
-  AIAction, DomainEvent, ROUTING_PORT,
+  AIAction, DomainEvent, ROUTING_PORT, PREFERRED_AGENT_PORT,
   CONVERSATION_PORT, AI_PORT, CHANNEL_PORT, GUARDRAIL_PORT, SUMMARY_PORT,
 } from '@motor100/shared';
 import { getQueueToken } from '@nestjs/bullmq';
@@ -19,6 +19,7 @@ describe('MessageProcessorService', () => {
   let events: any;
   let mockQueue: any;
   let routingPort: any;
+  let preferredAgentPort: any;
 
   beforeEach(async () => {
     conversationService = {
@@ -66,6 +67,10 @@ describe('MessageProcessorService', () => {
       assignBestAgent: jest.fn().mockResolvedValue({ assigned: false, reason: 'no_agent_available' }),
     };
 
+    preferredAgentPort = {
+      resolvePreferredAgent: jest.fn().mockResolvedValue(null),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         MessageProcessorService,
@@ -78,6 +83,7 @@ describe('MessageProcessorService', () => {
         { provide: getQueueToken('message-processing'), useValue: mockQueue },
         { provide: TRACING_PROVIDER, useValue: new NoopTracingProvider() },
         { provide: ROUTING_PORT, useValue: routingPort },
+        { provide: PREFERRED_AGENT_PORT, useValue: preferredAgentPort },
       ],
     }).compile();
 
@@ -233,8 +239,24 @@ describe('MessageProcessorService', () => {
       await service.processJob(job as any);
 
       expect(conversationService.requestHandoff).toHaveBeenCalledWith('conv-1');
-      expect(routingPort.assignBestAgent).toHaveBeenCalledWith('conv-1');
+      expect(routingPort.assignBestAgent).toHaveBeenCalledWith('conv-1', undefined);
       expect(conversationService.assignAgent).toHaveBeenCalledWith('conv-1', 'agent-1');
+    });
+
+    it('passes the linked vendedor agent as preferred when handing off', async () => {
+      aiService.processMessage.mockResolvedValue({
+        action: AIAction.HANDOFF,
+        reason: 'complex issue',
+      });
+      preferredAgentPort.resolvePreferredAgent.mockResolvedValue('agent-seller');
+      routingPort.assignBestAgent.mockResolvedValue({ assigned: true, agentId: 'agent-seller' });
+      conversationService.assignAgent = jest.fn();
+
+      const job = { data: { phone: '+5511999990000', content: 'oi', instanceId: 'inst-1' } };
+      await service.processJob(job as any);
+
+      expect(preferredAgentPort.resolvePreferredAgent).toHaveBeenCalledWith('+5511999990000');
+      expect(routingPort.assignBestAgent).toHaveBeenCalledWith('conv-1', 'agent-seller');
     });
 
     it('emits HANDOFF_COMPLETED when agent assigned after handoff', async () => {
@@ -281,7 +303,7 @@ describe('MessageProcessorService', () => {
       await service.processJob(job as any);
 
       expect(conversationService.requestHandoff).toHaveBeenCalledWith('conv-1');
-      expect(routingPort.assignBestAgent).toHaveBeenCalledWith('conv-1');
+      expect(routingPort.assignBestAgent).toHaveBeenCalledWith('conv-1', undefined);
     });
   });
 });

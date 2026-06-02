@@ -76,4 +76,7 @@ export interface ErpQueryPort {
     cdFilial: number,
     cdCliente?: number,
   ): Promise<PriceInfo>;
+
+  /** Vendedor (cdVendedor) linked to a Cliente Flex, or null if none. */
+  getSellerByCustomer(cdCliente: number): Promise<number | null>;
 }

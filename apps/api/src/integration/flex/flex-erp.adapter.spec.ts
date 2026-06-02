@@ -366,6 +366,36 @@ describe('FlexErpAdapter.getPrice', () => {
   });
 });
 
+describe('FlexErpAdapter.getSellerByCustomer', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('returns the linked vendedor for a customer', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: { cdVendedor: 109, nmVendedor: 'Beltrano' } });
+
+    const seller = await adapter.getSellerByCustomer(1448);
+
+    const url = mockedAxios.get.mock.calls[0][0] as string;
+    expect(url).toContain('/Vendedor/getByCliente');
+    expect(url).toContain('cdCliente=1448');
+    expect(seller).toBe(109);
+  });
+
+  it('returns null when the customer has no linked vendedor', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: '' });
+
+    expect(await adapter.getSellerByCustomer(1)).toBeNull();
+  });
+
+  it('reads cdVendedor from an array response too', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: [{ cdVendedor: 7 }] });
+
+    expect(await adapter.getSellerByCustomer(1)).toBe(7);
+  });
+});
+
 describe('FlexErpAdapter resilience', () => {
   afterEach(() => jest.clearAllMocks());
 

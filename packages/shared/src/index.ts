@@ -16,3 +16,4 @@ export * from './realtime.port';
 export * from './instance.port';
 export * from './erp.port';
 export * from './tool.port';
+export * from './preferred-agent.port';

@@ -24,6 +24,7 @@ describe('RoutingService', () => {
       setAvailability: jest.fn(),
       getActiveConversationCount: jest.fn(),
       findById: jest.fn(),
+      findByVendedor: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -103,5 +104,42 @@ describe('RoutingService', () => {
     if (result.assigned) {
       expect(result.agentId).toBe('agent-a');
     }
+  });
+
+  it('prefers the linked vendedor agent when eligible (directed handoff)', async () => {
+    agentPort.findAvailable.mockResolvedValue([
+      makeAgent({ id: 'agent-free' }),
+      makeAgent({ id: 'agent-seller' }),
+    ]);
+    agentPort.getActiveConversationCount
+      .mockResolvedValueOnce(0) // agent-free: idle (would win least-busy)
+      .mockResolvedValueOnce(3); // agent-seller: busier but preferred
+
+    const result = await service.assignBestAgent('conv-123', 'agent-seller');
+
+    expect(result).toEqual({ assigned: true, agentId: 'agent-seller' });
+  });
+
+  it('falls back to least-busy when the preferred agent is not eligible', async () => {
+    agentPort.findAvailable.mockResolvedValue([
+      makeAgent({ id: 'agent-free' }),
+      makeAgent({ id: 'agent-seller', maxConcurrent: 2 }),
+    ]);
+    agentPort.getActiveConversationCount
+      .mockResolvedValueOnce(1) // agent-free
+      .mockResolvedValueOnce(2); // agent-seller at capacity → not eligible
+
+    const result = await service.assignBestAgent('conv-123', 'agent-seller');
+
+    expect(result).toEqual({ assigned: true, agentId: 'agent-free' });
+  });
+
+  it('falls back to least-busy when the preferred agent is offline (absent from available)', async () => {
+    agentPort.findAvailable.mockResolvedValue([makeAgent({ id: 'agent-free' })]);
+    agentPort.getActiveConversationCount.mockResolvedValueOnce(1);
+
+    const result = await service.assignBestAgent('conv-123', 'agent-offline');
+
+    expect(result).toEqual({ assigned: true, agentId: 'agent-free' });
   });
 });
