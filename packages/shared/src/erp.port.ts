@@ -37,6 +37,15 @@ export interface StockInfo {
   quantidade: number;
 }
 
+/** A vehicle a product fits — for "essa peça serve no meu carro?". */
+export interface VehicleFitment {
+  montadora: string;
+  modelo: string;
+  anoInicio: string | null;
+  anoFim: string | null;
+  complemento: string | null;
+}
+
 /** Narrow customer view used for identity resolution — not the raw Flex client. */
 export interface CustomerSummary {
   cdCliente: number;
@@ -79,4 +88,10 @@ export interface ErpQueryPort {
 
   /** Vendedor (cdVendedor) linked to a Cliente Flex, or null if none. */
   getSellerByCustomer(cdCliente: number): Promise<number | null>;
+
+  /** Vehicle applications of a product — answers "does this part fit my car?". */
+  getProductVehicles(idItem: number): Promise<VehicleFitment[]>;
+
+  /** Barcodes (EAN/GTIN) registered for a product. */
+  getProductBarcode(idItem: number): Promise<string[]>;
 }

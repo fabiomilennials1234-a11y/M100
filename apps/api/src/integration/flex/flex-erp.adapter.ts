@@ -7,6 +7,7 @@ import {
   PriceInfo,
   ProductSummary,
   StockInfo,
+  VehicleFitment,
 } from '@motor100/shared';
 import axios from 'axios';
 import { FlexAuthSession } from './flex-auth-session';
@@ -175,6 +176,38 @@ export class FlexErpAdapter implements ErpQueryPort {
 
   /** Today's date in MM/DD/YYYY, anchored to the business timezone (BRT), not the
    *  server's — avoids off-by-one near UTC midnight. en-US locale yields MM/DD/YYYY. */
+  async getProductVehicles(idItem: number): Promise<VehicleFitment[]> {
+    // Vehicle applications of a product. Endpoint/shape to confirm against the
+    // real Flex (#51); response may be {veiculos:[...]} or a top-level array.
+    const params = new URLSearchParams({ id: String(idItem) });
+    const data = await this.authedGet(
+      `${this.baseUrl}/ProdutoVeiculo/getById?${params.toString()}`,
+    );
+    const rows: any[] = Array.isArray(data)
+      ? data
+      : Array.isArray((data as any)?.veiculos)
+        ? (data as any).veiculos
+        : [];
+    return rows.map((v) => ({
+      montadora: v.montadora ?? '',
+      modelo: v.modelo ?? '',
+      anoInicio: v.anoInicio ?? null,
+      anoFim: v.anoFim ?? null,
+      complemento: v.complemento ?? null,
+    }));
+  }
+
+  async getProductBarcode(idItem: number): Promise<string[]> {
+    const params = new URLSearchParams({ idItem: String(idItem) });
+    const data = await this.authedGet(
+      `${this.baseUrl}/Produto/getProdutoCodBarrasByItem?${params.toString()}`,
+    );
+    const rows: any[] = Array.isArray(data) ? data : [];
+    return rows
+      .map((r) => r?.codigoBarras ?? r?.codBarras ?? r?.gtin)
+      .filter((c): c is string => typeof c === 'string' && c.trim() !== '');
+  }
+
   async getSellerByCustomer(cdCliente: number): Promise<number | null> {
     const params = new URLSearchParams({ cdCliente: String(cdCliente) });
     const data = await this.authedGet(

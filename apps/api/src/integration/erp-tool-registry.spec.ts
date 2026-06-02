@@ -10,11 +10,15 @@ function setup() {
     getStock: jest.fn(),
     getOrdersByCustomer: jest.fn(),
     getPrice: jest.fn(),
+    getProductVehicles: jest.fn(),
+    getProductBarcode: jest.fn(),
   } as unknown as ErpQueryPort & {
     searchProducts: jest.Mock;
     getStock: jest.Mock;
     getOrdersByCustomer: jest.Mock;
     getPrice: jest.Mock;
+    getProductVehicles: jest.Mock;
+    getProductBarcode: jest.Mock;
   };
   const identity = {
     resolve: jest.fn(),
@@ -143,6 +147,28 @@ describe('ErpToolRegistry', () => {
     expect(erp.getPrice).toHaveBeenCalledWith(expected, 2, undefined);
   });
 
+  it('dispatches get_vehicle_fitment to getProductVehicles', async () => {
+    const { registry, erp } = setup();
+    erp.getProductVehicles.mockResolvedValue([
+      { montadora: 'FIAT', modelo: 'PALIO', anoInicio: '2022', anoFim: '2023', complemento: null },
+    ]);
+
+    const result: any = await registry.dispatch('get_vehicle_fitment', { idItem: 116422 }, CTX);
+
+    expect(erp.getProductVehicles).toHaveBeenCalledWith(116422);
+    expect(result.veiculos).toHaveLength(1);
+  });
+
+  it('dispatches get_product_barcode to getProductBarcode', async () => {
+    const { registry, erp } = setup();
+    erp.getProductBarcode.mockResolvedValue(['7891234567890']);
+
+    const result: any = await registry.dispatch('get_product_barcode', { idItem: 106 }, CTX);
+
+    expect(erp.getProductBarcode).toHaveBeenCalledWith(106);
+    expect(result).toEqual({ codigos: ['7891234567890'] });
+  });
+
   it('refuses check_order_status when the customer is not identified', async () => {
     const { registry, erp, identity } = setup();
     (identity.getBinding as jest.Mock).mockResolvedValue(null);
@@ -223,6 +249,8 @@ describe('ErpToolRegistry', () => {
     erp.getStock.mockResolvedValue({ idItem: 0, disponivel: false, quantidade: 0 });
     erp.getPrice.mockResolvedValue({ idItem: 0, preco: 0, personalizado: false });
     erp.getOrdersByCustomer.mockResolvedValue([]);
+    erp.getProductVehicles.mockResolvedValue([]);
+    erp.getProductBarcode.mockResolvedValue([]);
     (identity.resolve as jest.Mock).mockResolvedValue({ verified: false, reason: 'not_found' });
     (identity.getBinding as jest.Mock).mockResolvedValue(null);
 

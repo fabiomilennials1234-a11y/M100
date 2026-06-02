@@ -410,6 +410,74 @@ describe('FlexErpAdapter.getSellerByCustomer', () => {
   });
 });
 
+describe('FlexErpAdapter.getProductVehicles', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('maps the vehicle applications of a product to a narrow DTO', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({
+      data: {
+        id_item: '116422',
+        veiculos: [
+          { montadora: 'FIAT', modelo: 'PALIO', anoInicio: '2022', anoFim: '2023', complemento: '1.0 16V - FIRE' },
+        ],
+      },
+    });
+
+    const fitment = await adapter.getProductVehicles(116422);
+
+    const url = mockedAxios.get.mock.calls[0][0] as string;
+    expect(url).toContain('116422');
+    expect(fitment).toEqual([
+      { montadora: 'FIAT', modelo: 'PALIO', anoInicio: '2022', anoFim: '2023', complemento: '1.0 16V - FIRE' },
+    ]);
+  });
+
+  it('reads veiculos from a top-level array response too', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({
+      data: [{ montadora: 'VW', modelo: 'GOL', anoInicio: '2010', anoFim: null, complemento: null }],
+    });
+
+    const fitment = await adapter.getProductVehicles(1);
+    expect(fitment).toEqual([
+      { montadora: 'VW', modelo: 'GOL', anoInicio: '2010', anoFim: null, complemento: null },
+    ]);
+  });
+
+  it('returns empty when the product has no vehicle applications', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: '' });
+
+    expect(await adapter.getProductVehicles(1)).toEqual([]);
+  });
+});
+
+describe('FlexErpAdapter.getProductBarcode', () => {
+  afterEach(() => jest.clearAllMocks());
+
+  it('queries the barcode endpoint and returns the list of barcode strings', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({
+      data: [{ codigoBarras: '7891234567890' }, { codigoBarras: '7890000000001' }],
+    });
+
+    const result = await adapter.getProductBarcode(106);
+
+    const url = mockedAxios.get.mock.calls[0][0] as string;
+    expect(url).toContain('/Produto/getProdutoCodBarrasByItem');
+    expect(url).toContain('idItem=106');
+    expect(result).toEqual(['7891234567890', '7890000000001']);
+  });
+
+  it('returns empty for a non-array / empty body', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: null });
+
+    expect(await adapter.getProductBarcode(1)).toEqual([]);
+  });
+});
+
 describe('FlexErpAdapter resilience', () => {
   afterEach(() => jest.clearAllMocks());
 

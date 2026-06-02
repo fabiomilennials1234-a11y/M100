@@ -76,6 +76,36 @@ export class ErpToolRegistry implements ToolRegistry {
       {
         type: 'function',
         function: {
+          name: 'get_vehicle_fitment',
+          description:
+            'Lista os veículos (montadora/modelo/ano) em que um produto se aplica, pelo idItem (obtido via get_product_info). Use para responder se a peça serve no carro do cliente.',
+          parameters: {
+            type: 'object',
+            properties: {
+              idItem: { type: 'number', description: 'idItem do produto.' },
+            },
+            required: ['idItem'],
+          },
+        },
+      },
+      {
+        type: 'function',
+        function: {
+          name: 'get_product_barcode',
+          description:
+            'Retorna os códigos de barras (EAN/GTIN) de um produto pelo idItem.',
+          parameters: {
+            type: 'object',
+            properties: {
+              idItem: { type: 'number', description: 'idItem do produto.' },
+            },
+            required: ['idItem'],
+          },
+        },
+      },
+      {
+        type: 'function',
+        function: {
           name: 'check_order_status',
           description:
             'Consulta os pedidos do cliente e a situação de cada um. Requer que o cliente já tenha sido identificado (identify_customer). Use quando o cliente perguntar sobre o status/andamento de pedidos.',
@@ -130,6 +160,14 @@ export class ErpToolRegistry implements ToolRegistry {
           ctx.cdFilial,
           binding?.cdCliente,
         );
+      }
+      case 'get_vehicle_fitment': {
+        const veiculos = await this.erp.getProductVehicles(Number(args.idItem ?? 0));
+        return { veiculos };
+      }
+      case 'get_product_barcode': {
+        const codigos = await this.erp.getProductBarcode(Number(args.idItem ?? 0));
+        return { codigos };
       }
       case 'check_order_status': {
         const binding = await this.identity.getBinding(ctx.phone);
