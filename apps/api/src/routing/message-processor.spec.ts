@@ -243,6 +243,20 @@ describe('MessageProcessorService', () => {
       expect(conversationService.assignAgent).toHaveBeenCalledWith('conv-1', 'agent-1');
     });
 
+    it('still hands off (generic) when preferred-agent resolution fails', async () => {
+      aiService.processMessage.mockResolvedValue({
+        action: AIAction.HANDOFF,
+        reason: 'complex issue',
+      });
+      preferredAgentPort.resolvePreferredAgent.mockRejectedValue(new Error('ERP down'));
+      routingPort.assignBestAgent.mockResolvedValue({ assigned: false, reason: 'no_agent_available' });
+
+      const job = { data: { phone: '+5511999990000', content: 'oi', instanceId: 'inst-1' } };
+      await service.processJob(job as any); // must not throw
+
+      expect(routingPort.assignBestAgent).toHaveBeenCalledWith('conv-1', undefined);
+    });
+
     it('passes the linked vendedor agent as preferred when handing off', async () => {
       aiService.processMessage.mockResolvedValue({
         action: AIAction.HANDOFF,

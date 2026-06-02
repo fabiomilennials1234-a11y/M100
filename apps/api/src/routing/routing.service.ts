@@ -41,6 +41,9 @@ export class RoutingService implements RoutingPort {
       if (preferred) {
         return { assigned: true, agentId: preferred.agent.id };
       }
+      this.logger.warn(
+        `Preferred agent ${preferredAgentId} not eligible (offline/at-capacity/removed) — falling back to least-busy`,
+      );
     }
 
     eligible.sort((a, b) => a.activeCount - b.activeCount);

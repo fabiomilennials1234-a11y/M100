@@ -34,6 +34,10 @@ export class AgentService {
   }
 
   async findByVendedor(cdVendedor: number) {
-    return this.prisma.agent.findFirst({ where: { cdVendedor } });
+    // Deterministic when more than one agent maps to the same vendedor.
+    return this.prisma.agent.findFirst({
+      where: { cdVendedor },
+      orderBy: { createdAt: 'asc' },
+    });
   }
 }

@@ -45,6 +45,14 @@ describe('IntegrationService.resolvePreferredAgent', () => {
     expect(agents.findByVendedor).not.toHaveBeenCalled();
   });
 
+  it('returns null when the seller lookup yields undefined', async () => {
+    const { service, identity, erp } = setup();
+    identity.getBinding.mockResolvedValue({ cdCliente: 1448 });
+    erp.getSellerByCustomer.mockResolvedValue(undefined);
+
+    expect(await service.resolvePreferredAgent('+5549999991234')).toBeNull();
+  });
+
   it('returns null when the vendedor maps to no Motor100 agent', async () => {
     const { service, identity, erp, agents } = setup();
     identity.getBinding.mockResolvedValue({ cdCliente: 1448 });

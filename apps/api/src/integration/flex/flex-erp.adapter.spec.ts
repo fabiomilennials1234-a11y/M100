@@ -394,6 +394,20 @@ describe('FlexErpAdapter.getSellerByCustomer', () => {
 
     expect(await adapter.getSellerByCustomer(1)).toBe(7);
   });
+
+  it('coerces a string cdVendedor returned by Flex', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: { cdVendedor: '109' } });
+
+    expect(await adapter.getSellerByCustomer(1)).toBe(109);
+  });
+
+  it('returns null for a zero/invalid cdVendedor', async () => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: { cdVendedor: 0 } });
+
+    expect(await adapter.getSellerByCustomer(1)).toBeNull();
+  });
 });
 
 describe('FlexErpAdapter resilience', () => {

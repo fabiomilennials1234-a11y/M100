@@ -181,8 +181,9 @@ export class FlexErpAdapter implements ErpQueryPort {
       `${this.baseUrl}/Vendedor/getByCliente?${params.toString()}`,
     );
     const row = Array.isArray(data) ? data[0] : data;
-    const cdVendedor = (row as any)?.cdVendedor;
-    return typeof cdVendedor === 'number' ? cdVendedor : null;
+    // Coerce: Flex may return cdVendedor as a string; 0/invalid → no seller.
+    const cdVendedor = Number((row as any)?.cdVendedor);
+    return Number.isFinite(cdVendedor) && cdVendedor > 0 ? cdVendedor : null;
   }
 
   private todayMMDDYYYY(): string {
