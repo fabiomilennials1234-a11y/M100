@@ -33,6 +33,8 @@ export class GuardrailService implements GuardrailPort {
     'identify_customer',
     'check_stock',
     'get_product_price',
+    'get_vehicle_fitment',
+    'get_product_barcode',
   ]);
 
   private static readonly HITL_TIMEOUT_MS = 30_000;
