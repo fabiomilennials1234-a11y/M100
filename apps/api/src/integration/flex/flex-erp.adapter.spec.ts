@@ -452,6 +452,20 @@ describe('FlexErpAdapter.getProductVehicles', () => {
     expect(await adapter.getProductVehicles(1)).toEqual([]);
   });
 
+  // Edge cases do antigo test_edge_cases.js (Fase 8 #62) — shape do Flex
+  // não confirmado até #51; resposta degenerada não pode derrubar a tool.
+  it.each([
+    ['null body', null],
+    ['undefined body', undefined],
+    ['empty object', {}],
+    ['empty array', []],
+  ])('returns empty for degenerate response: %s', async (_name, body) => {
+    const { adapter } = setup();
+    mockedAxios.get.mockResolvedValueOnce({ data: body });
+
+    expect(await adapter.getProductVehicles(1)).toEqual([]);
+  });
+
   it('coerces numeric years to strings (DTO contract)', async () => {
     const { adapter } = setup();
     mockedAxios.get.mockResolvedValueOnce({

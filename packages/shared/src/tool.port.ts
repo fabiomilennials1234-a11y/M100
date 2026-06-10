@@ -35,3 +35,18 @@ export interface ToolRegistry {
     ctx: ToolContext,
   ): Promise<unknown>;
 }
+
+/**
+ * Fonte única dos nomes de tools ERP expostas à IA. O Guardrail deriva a
+ * allowlist daqui e o ErpToolRegistry é validado por teste de paridade —
+ * tool fantasma (permitida sem implementação) não nasce de novo.
+ */
+export const ALLOWED_ERP_TOOLS = [
+  'get_product_info',
+  'check_stock',
+  'get_product_price',
+  'get_vehicle_fitment',
+  'get_product_barcode',
+  'check_order_status',
+  'identify_customer',
+] as const;

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import {
+import { ALLOWED_ERP_TOOLS,
   GuardrailPort,
   SanitizationResult,
   ValidationResult,
@@ -24,18 +24,7 @@ export class GuardrailService implements GuardrailPort {
     'drop_table',
   ]);
 
-  private static readonly TOOL_ALLOWLIST = new Set([
-    'search_faq',
-    'check_order_status',
-    'get_product_info',
-    'check_delivery',
-    'get_business_hours',
-    'identify_customer',
-    'check_stock',
-    'get_product_price',
-    'get_vehicle_fitment',
-    'get_product_barcode',
-  ]);
+  private static readonly TOOL_ALLOWLIST = new Set<string>(ALLOWED_ERP_TOOLS);
 
   private static readonly HITL_TIMEOUT_MS = 30_000;
 
