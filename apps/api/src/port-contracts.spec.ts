@@ -8,6 +8,7 @@ import { AiService } from './ai/ai.service';
 import { ChannelService } from './channel/channel.service';
 import { IntegrationService } from './integration/integration.service';
 import { FlexErpAdapter } from './integration/flex/flex-erp.adapter';
+import { SettingsService } from './settings/settings.service';
 import type {
   MemoryPort,
   SummaryPort,
@@ -17,6 +18,7 @@ import type {
   ChannelSender,
   IntegrationProvider,
   ErpQueryPort,
+  SettingsPort,
 } from '@motor100/shared';
 
 type AssertImplements<T, U extends T> = U;
@@ -126,6 +128,16 @@ describe('Port contracts — compile-time + runtime', () => {
 
     it.each(methods)('%s exists on FlexErpAdapter prototype', (method) => {
       expect(typeof FlexErpAdapter.prototype[method]).toBe('function');
+    });
+  });
+
+  describe('SettingsPort', () => {
+    type _check = AssertImplements<SettingsPort, SettingsService>;
+
+    const methods: (keyof SettingsPort)[] = ['getNumber', 'setNumber', 'list'];
+
+    it.each(methods)('%s exists on SettingsService prototype', (method) => {
+      expect(typeof SettingsService.prototype[method]).toBe('function');
     });
   });
 });

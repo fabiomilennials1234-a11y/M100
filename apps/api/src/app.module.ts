@@ -16,6 +16,7 @@ import { GuardrailModule } from './guardrail';
 import { MediaModule } from './media';
 import { MemoryModule } from './memory';
 import { SummaryModule } from './summary';
+import { SettingsModule } from './settings';
 import { ApiModule } from './api';
 
 @Module({
@@ -42,6 +43,7 @@ import { ApiModule } from './api';
     MediaModule,
     MemoryModule,
     SummaryModule,
+    SettingsModule,
     ApiModule,
   ],
 })

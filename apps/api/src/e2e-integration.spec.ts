@@ -13,7 +13,7 @@ import { MemoryService } from './memory/memory.service';
 import { PrismaService } from './prisma/prisma.service';
 import { CryptoService } from './crypto/crypto.service';
 import {
-  AIAction, DomainEvent, ROUTING_PORT, PREFERRED_AGENT_PORT,
+  AIAction, DomainEvent, ROUTING_PORT, PREFERRED_AGENT_PORT, SETTINGS_PORT,
   CONVERSATION_PORT, AI_PORT, CHANNEL_PORT, GUARDRAIL_PORT, SUMMARY_PORT,
 } from '@motor100/shared';
 import { ConfigService } from '@nestjs/config';
@@ -98,6 +98,7 @@ describe('E2E Integration — happy path', () => {
         { provide: REDIS_CLIENT, useValue: { incr: jest.fn().mockResolvedValue(1), ttl: jest.fn().mockResolvedValue(-1), expire: jest.fn() } },
         { provide: ROUTING_PORT, useValue: { assignBestAgent: jest.fn().mockResolvedValue({ assigned: false, reason: 'no_agent_available' }) } },
         { provide: PREFERRED_AGENT_PORT, useValue: { resolvePreferredAgent: jest.fn().mockResolvedValue(null) } },
+        { provide: SETTINGS_PORT, useValue: { getNumber: jest.fn().mockResolvedValue(3000) } },
         { provide: CONVERSATION_PORT, useExisting: ConversationService },
         { provide: AI_PORT, useExisting: AiService },
         { provide: CHANNEL_PORT, useExisting: ChannelService },
@@ -228,7 +229,7 @@ describe('E2E Integration — happy path', () => {
     const requiredVars = [
       'UAZAPI_BASE_URL', 'UAZAPI_TOKEN', 'UAZAPI_WEBHOOK_SECRET',
       'OPENROUTER_API_KEY', 'OPENROUTER_MODEL',
-      'DEBOUNCE_TIMEOUT_MS', 'RATE_LIMIT_PER_MINUTE',
+      'RATE_LIMIT_PER_MINUTE',
       'REDIS_HOST', 'REDIS_PORT',
     ];
 

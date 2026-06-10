@@ -1,6 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { DomainEvent } from '@motor100/shared';
+import {
+  DomainEvent,
+  SETTING_DEFINITIONS,
+  SETTINGS_PORT,
+  SettingsPort,
+} from '@motor100/shared';
 
 interface DebounceBuffer {
   messages: string[];
@@ -10,26 +15,28 @@ interface DebounceBuffer {
 
 @Injectable()
 export class DebounceService {
+  private readonly logger = new Logger(DebounceService.name);
   private readonly buffers = new Map<string, DebounceBuffer>();
-  private readonly timeoutMs: number;
 
-  constructor(private readonly events: EventEmitter2) {
-    this.timeoutMs = parseInt(process.env.DEBOUNCE_TIMEOUT_MS ?? '3000', 10);
-  }
+  constructor(
+    private readonly events: EventEmitter2,
+    @Inject(SETTINGS_PORT) private readonly settings: SettingsPort,
+  ) {}
 
-  debounce(phone: string, content: string, instanceId: string): void {
+  async debounce(phone: string, content: string, instanceId: string): Promise<void> {
+    const windowMs = await this.resolveWindow();
     const existing = this.buffers.get(phone);
 
     if (existing) {
       clearTimeout(existing.timer);
       existing.messages.push(content);
       existing.instanceId = instanceId;
-      existing.timer = this.createTimer(phone);
+      existing.timer = this.createTimer(phone, windowMs);
     } else {
       this.buffers.set(phone, {
         messages: [content],
         instanceId,
-        timer: this.createTimer(phone),
+        timer: this.createTimer(phone, windowMs),
       });
     }
   }
@@ -41,8 +48,18 @@ export class DebounceService {
     this.buffers.clear();
   }
 
-  private createTimer(phone: string): NodeJS.Timeout {
-    return setTimeout(() => this.flush(phone), this.timeoutMs);
+  /** Janela de Espera configurável; indisponível → padrão de fábrica. */
+  private async resolveWindow(): Promise<number> {
+    try {
+      return await this.settings.getNumber('debounce_window_ms');
+    } catch (error) {
+      this.logger.warn(`Settings lookup failed, using default window: ${error}`);
+      return SETTING_DEFINITIONS.debounce_window_ms.defaultValue;
+    }
+  }
+
+  private createTimer(phone: string, windowMs: number): NodeJS.Timeout {
+    return setTimeout(() => this.flush(phone), windowMs);
   }
 
   private flush(phone: string): void {

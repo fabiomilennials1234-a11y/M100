@@ -59,7 +59,7 @@ export class ChannelController {
       return { received: true };
     }
 
-    this.debounceService.debounce(phone, content, instanceId);
+    await this.debounceService.debounce(phone, content, instanceId);
 
     return { received: true };
   }
