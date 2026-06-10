@@ -28,6 +28,7 @@ vi.mock('recharts', () => ({
   CartesianGrid: () => <div />,
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   Tooltip: () => <div />,
+  Legend: () => <div />,
 }));
 
 import { DashboardPage } from './dashboard';
@@ -46,17 +47,47 @@ describe('DashboardPage', () => {
     vi.clearAllMocks();
   });
 
+  it('loads the 14-day timeline from the API into the chart', async () => {
+    mockApiFetch.mockImplementation((path: string) => {
+      if (path === '/api/metrics/timeline')
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve([
+              { date: '2026-06-09', created: 7, aiResolved: 4, handedOff: 2 },
+              { date: '2026-06-10', created: 3, aiResolved: 1, handedOff: 1 },
+            ]),
+        });
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({ active: 0, queued: 0, aiHandled: 0, humanHandled: 0, closedToday: 0 }),
+      });
+    });
+
+    renderDashboard();
+
+    await waitFor(() =>
+      expect(screen.getByText('Últimos 14 dias')).toBeInTheDocument(),
+    );
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/metrics/timeline', 'test-token');
+  });
+
   it('renders metric cards with data', async () => {
-    mockApiFetch.mockResolvedValue({
-      ok: true,
-      json: () =>
-        Promise.resolve({
-          active: 15,
-          queued: 3,
-          aiHandled: 42,
-          humanHandled: 8,
-          closedToday: 20,
-        }),
+    mockApiFetch.mockImplementation((path: string) => {
+      if (path === '/api/metrics/timeline')
+        return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
+      return Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            active: 15,
+            queued: 3,
+            aiHandled: 42,
+            humanHandled: 8,
+            closedToday: 20,
+          }),
+      });
     });
     renderDashboard();
     await waitFor(() => {

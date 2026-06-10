@@ -17,6 +17,7 @@ describe('ConversationService — event emission', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      $queryRaw: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -49,6 +50,47 @@ describe('ConversationService — event emission', () => {
         }),
       }),
     );
+  });
+
+  describe('getMetricsTimeline', () => {
+    it('returns 14 days with zeros for days without data', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
+
+      const timeline = await service.getMetricsTimeline();
+
+      expect(timeline).toHaveLength(14);
+      expect(timeline[13]).toEqual(
+        expect.objectContaining({ created: 0, aiResolved: 0, handedOff: 0 }),
+      );
+      expect(timeline.every((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.date))).toBe(true);
+    });
+
+    it('maps aggregated rows onto the correct days, ascending', async () => {
+      const today = new Date();
+      const iso = (d: Date) => d.toISOString().slice(0, 10);
+      const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { day: iso(yesterday), created: 7, ai_resolved: 4, handed_off: 2 },
+        { day: iso(today), created: 3, ai_resolved: 1, handed_off: 1 },
+      ]);
+
+      const timeline = await service.getMetricsTimeline();
+
+      expect(timeline[12]).toEqual({
+        date: iso(yesterday),
+        created: 7,
+        aiResolved: 4,
+        handedOff: 2,
+      });
+      expect(timeline[13]).toEqual({
+        date: iso(today),
+        created: 3,
+        aiResolved: 1,
+        handedOff: 1,
+      });
+      expect(timeline[0].date < timeline[13].date).toBe(true);
+    });
   });
 
   it('emits OWNER_CHANGED when ownerType changes during transition', async () => {

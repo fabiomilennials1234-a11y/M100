@@ -93,6 +93,11 @@ export class ApiController {
     return this.conversation.getMetrics();
   }
 
+  @Get('metrics/timeline')
+  async getMetricsTimeline() {
+    return this.conversation.getMetricsTimeline();
+  }
+
   @Patch('agents/me/status')
   async updateStatus(@Body() body: UpdateAvailabilityDto, @Req() req: any) {
     return this.agent.setAvailability(req.agent.id, body.availability);

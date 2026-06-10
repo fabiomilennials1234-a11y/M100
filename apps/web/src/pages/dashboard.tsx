@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Inbox, Bot, User, CheckCircle } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { useAuth } from '@/hooks/use-auth';
 import { apiFetch } from '@/lib/api';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -14,18 +14,18 @@ interface Metrics {
   closedToday: number;
 }
 
-const chartData = [
-  { hour: '08h', conversations: 12 },
-  { hour: '09h', conversations: 28 },
-  { hour: '10h', conversations: 45 },
-  { hour: '11h', conversations: 38 },
-  { hour: '12h', conversations: 22 },
-  { hour: '13h', conversations: 30 },
-  { hour: '14h', conversations: 52 },
-  { hour: '15h', conversations: 48 },
-  { hour: '16h', conversations: 35 },
-  { hour: '17h', conversations: 20 },
-];
+interface TimelinePoint {
+  date: string;
+  created: number;
+  aiResolved: number;
+  handedOff: number;
+}
+
+/** 2026-06-09 → 09/06 (exibição) */
+function shortDate(iso: string): string {
+  const [, m, d] = iso.split('-');
+  return `${d}/${m}`;
+}
 
 export function DashboardPage() {
   const { token } = useAuth();
@@ -40,6 +40,22 @@ export function DashboardPage() {
     refetchInterval: 30_000,
     enabled: !!token,
   });
+
+  const { data: timeline } = useQuery<TimelinePoint[]>({
+    queryKey: ['metrics-timeline'],
+    queryFn: async () => {
+      const res = await apiFetch('/api/metrics/timeline', token!);
+      if (!res.ok) throw new Error('Failed to fetch timeline');
+      return res.json();
+    },
+    refetchInterval: 60_000,
+    enabled: !!token,
+  });
+
+  const chartData = (timeline ?? []).map((p) => ({
+    ...p,
+    day: shortDate(p.date),
+  }));
 
   const cards = [
     { label: 'Ativas', value: metrics?.active, icon: Activity, color: 'text-blue-400' },
@@ -82,15 +98,15 @@ export function DashboardPage() {
       <Card>
         <CardHeader>
           <h2 className="text-sm font-medium text-muted-foreground">
-            Conversas ao longo do dia
+            Últimos 14 dias
           </h2>
         </CardHeader>
         <CardContent>
           <ResponsiveContainer width="100%" height={280}>
             <AreaChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="hour" stroke="var(--muted-foreground)" fontSize={12} />
-              <YAxis stroke="var(--muted-foreground)" fontSize={12} />
+              <XAxis dataKey="day" stroke="var(--muted-foreground)" fontSize={12} />
+              <YAxis stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: 'var(--card)',
@@ -99,12 +115,30 @@ export function DashboardPage() {
                   color: 'var(--foreground)',
                 }}
               />
+              <Legend />
               <Area
                 type="monotone"
-                dataKey="conversations"
+                dataKey="created"
+                name="Conversas"
                 stroke="var(--primary)"
                 fill="var(--primary)"
                 fillOpacity={0.15}
+              />
+              <Area
+                type="monotone"
+                dataKey="aiResolved"
+                name="IA resolveu"
+                stroke="#22c55e"
+                fill="#22c55e"
+                fillOpacity={0.12}
+              />
+              <Area
+                type="monotone"
+                dataKey="handedOff"
+                name="Foi pra humano"
+                stroke="#a855f7"
+                fill="#a855f7"
+                fillOpacity={0.12}
               />
             </AreaChart>
           </ResponsiveContainer>

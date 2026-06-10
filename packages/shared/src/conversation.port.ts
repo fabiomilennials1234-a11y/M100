@@ -45,6 +45,7 @@ export interface ConversationPort {
   findOrCreate(externalPhone: string, instanceId: string): Promise<ConversationEntity>;
   transition(id: string, targetStatus: ConversationStatus, agentId?: string): Promise<ConversationEntity>;
   handleInboundMessage(externalPhone: string, content: string, type?: string, instanceId?: string): Promise<{ conversation: ConversationEntity; message: MessageEntity }>;
+  getMetricsTimeline(): Promise<MetricsTimelinePoint[]>;
   handleOutboundMessage(conversationId: string, content: string, senderType: string): Promise<MessageEntity>;
   requestHandoff(id: string): Promise<ConversationEntity>;
   assignAgent(id: string, agentId: string): Promise<ConversationEntity>;
@@ -54,4 +55,12 @@ export interface ConversationPort {
   findMany(filter: ConversationFilter): Promise<ConversationEntity[]>;
   getMessages(conversationId: string, take?: number, skip?: number): Promise<MessageEntity[]>;
   getMetrics(): Promise<ConversationMetrics>;
+}
+
+/** Um dia da série temporal do dashboard (coorte por dia de criação). */
+export interface MetricsTimelinePoint {
+  date: string; // YYYY-MM-DD
+  created: number;
+  aiResolved: number;
+  handedOff: number;
 }
