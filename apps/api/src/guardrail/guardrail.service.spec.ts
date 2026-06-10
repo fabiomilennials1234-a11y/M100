@@ -117,12 +117,23 @@ describe('GuardrailService', () => {
     });
 
     it('allows tools in allowlist', () => {
-      const allowed = ['search_faq', 'check_order_status', 'get_product_info', 'check_delivery', 'get_business_hours'];
+      const allowed = [
+        'check_order_status', 'get_product_info', 'identify_customer',
+        'check_stock', 'get_product_price', 'get_vehicle_fitment', 'get_product_barcode',
+      ];
 
       for (const tool of allowed) {
         const result = service.interceptToolCall(tool, {});
         expect(result.allowed).toBe(true);
         expect(result.reason).toBeUndefined();
+      }
+    });
+
+    it('blocks the retired orphan tools (no implementation behind them)', () => {
+      for (const tool of ['search_faq', 'check_delivery', 'get_business_hours']) {
+        const result = service.interceptToolCall(tool, {});
+        expect(result.allowed).toBe(false);
+        expect(result.reason).toBe('unknown_tool');
       }
     });
 
