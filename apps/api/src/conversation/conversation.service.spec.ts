@@ -17,6 +17,9 @@ describe('ConversationService — event emission', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      message: {
+        create: jest.fn().mockResolvedValue({ id: 'msg-1' }),
+      },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -49,6 +52,39 @@ describe('ConversationService — event emission', () => {
         }),
       }),
     );
+  });
+
+  it('persists the WhatsApp external ids of aggregated messages in metadata', async () => {
+    mockPrisma.conversation.findFirst.mockResolvedValue({
+      id: 'conv-1',
+      status: 'atendida_ia',
+      version: 1,
+    });
+
+    await service.handleInboundMessage('+5511999', 'oi\ntudo bem?', 'text', 'inst-1', {
+      externalIds: ['MSG001', 'MSG002'],
+    });
+
+    expect(mockPrisma.message.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          metadata: { externalIds: ['MSG001', 'MSG002'] },
+        }),
+      }),
+    );
+  });
+
+  it('persists no metadata when there are no external ids', async () => {
+    mockPrisma.conversation.findFirst.mockResolvedValue({
+      id: 'conv-1',
+      status: 'atendida_ia',
+      version: 1,
+    });
+
+    await service.handleInboundMessage('+5511999', 'oi', 'text', 'inst-1');
+
+    const data = mockPrisma.message.create.mock.calls[0][0].data;
+    expect(data.metadata).toBeUndefined();
   });
 
   it('emits OWNER_CHANGED when ownerType changes during transition', async () => {

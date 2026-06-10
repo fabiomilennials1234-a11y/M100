@@ -13,3 +13,10 @@ export enum DomainEvent {
   DEBOUNCE_FLUSHED = 'debounce.flushed',
   HITL_APPROVAL_REQUESTED = 'hitl.approval_requested',
 }
+
+export interface DebounceFlushedPayload {
+  phone: string;
+  content: string;
+  instanceId: string;
+  externalIds: string[];
+}

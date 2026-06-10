@@ -12,6 +12,12 @@ describe('ChannelController', () => {
   let controller: ChannelController;
   let debounceService: DebounceService;
   let module: TestingModule;
+  let redis: {
+    incr: jest.Mock;
+    ttl: jest.Mock;
+    expire: jest.Mock;
+    set: jest.Mock;
+  };
 
   const validPayload = {
     event: 'messages.upsert',
@@ -23,6 +29,13 @@ describe('ChannelController', () => {
   };
 
   beforeEach(async () => {
+    redis = {
+      incr: jest.fn().mockResolvedValue(1),
+      ttl: jest.fn().mockResolvedValue(-1),
+      expire: jest.fn(),
+      set: jest.fn().mockResolvedValue('OK'),
+    };
+
     module = await Test.createTestingModule({
       controllers: [ChannelController],
       providers: [
@@ -48,7 +61,7 @@ describe('ChannelController', () => {
         RateLimitGuard,
         {
           provide: REDIS_CLIENT,
-          useValue: { incr: jest.fn().mockResolvedValue(1), ttl: jest.fn().mockResolvedValue(-1), expire: jest.fn() },
+          useValue: redis,
         },
       ],
     }).compile();
@@ -83,6 +96,7 @@ describe('ChannelController', () => {
       '+5511999990000',
       'Oi, preciso de ajuda',
       INSTANCE_ID,
+      'MSG001',
     );
   });
 
@@ -117,7 +131,69 @@ describe('ChannelController', () => {
       '+5521888880000',
       'Oi, preciso de ajuda',
       INSTANCE_ID,
+      'MSG001',
     );
+  });
+
+  describe('idempotência de webhook (dedup)', () => {
+    it('discards a redelivered message with the same external id', async () => {
+      redis.set.mockResolvedValueOnce('OK').mockResolvedValueOnce(null);
+
+      await controller.handleUazapiWebhook(INSTANCE_ID, validPayload, 'valid-secret');
+      const second = await controller.handleUazapiWebhook(
+        INSTANCE_ID,
+        validPayload,
+        'valid-secret',
+      );
+
+      expect(second).toEqual({ received: true });
+      expect(debounceService.debounce).toHaveBeenCalledTimes(1);
+      expect(redis.set).toHaveBeenCalledWith(
+        'dedup:uazapi:MSG001',
+        '1',
+        'EX',
+        86400,
+        'NX',
+      );
+    });
+
+    it('fails open when Redis is unavailable', async () => {
+      redis.set.mockRejectedValue(new Error('redis down'));
+
+      await controller.handleUazapiWebhook(INSTANCE_ID, validPayload, 'valid-secret');
+
+      expect(debounceService.debounce).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not consume the dedup mark for skipped non-text messages', async () => {
+      const payload = {
+        ...validPayload,
+        data: {
+          ...validPayload.data,
+          message: { imageMessage: { url: 'http://x' } },
+        },
+      };
+
+      await controller.handleUazapiWebhook(INSTANCE_ID, payload, 'valid-secret');
+
+      expect(redis.set).not.toHaveBeenCalled();
+      expect(debounceService.debounce).not.toHaveBeenCalled();
+    });
+
+    it('processes a message without external id, skipping dedup', async () => {
+      const payload = {
+        ...validPayload,
+        data: {
+          ...validPayload.data,
+          key: { remoteJid: '5511999990000@s.whatsapp.net', fromMe: false },
+        },
+      };
+
+      await controller.handleUazapiWebhook(INSTANCE_ID, payload, 'valid-secret');
+
+      expect(redis.set).not.toHaveBeenCalled();
+      expect(debounceService.debounce).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('ignores fromMe messages', async () => {

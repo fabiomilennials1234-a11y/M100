@@ -37,6 +37,7 @@ describe('DebounceService', () => {
       phone: '+5511999990000',
       content: 'oi',
       instanceId: 'inst-1',
+      externalIds: [],
     });
 
     jest.useRealTimers();
@@ -58,6 +59,7 @@ describe('DebounceService', () => {
       phone: '+5511999990000',
       content: 'oi\ntudo bem?\npreciso de ajuda',
       instanceId: 'inst-1',
+      externalIds: [],
     });
 
     jest.useRealTimers();
@@ -76,11 +78,13 @@ describe('DebounceService', () => {
       phone: '+5511111111111',
       content: 'msg phone 1',
       instanceId: 'inst-1',
+      externalIds: [],
     });
     expect(events.emit).toHaveBeenCalledWith(DomainEvent.DEBOUNCE_FLUSHED, {
       phone: '+5522222222222',
       content: 'msg phone 2',
       instanceId: 'inst-2',
+      externalIds: [],
     });
 
     jest.useRealTimers();
@@ -104,6 +108,25 @@ describe('DebounceService', () => {
       phone: '+5511999990000',
       content: 'oi\nmais uma',
       instanceId: 'inst-1',
+      externalIds: [],
+    });
+
+    jest.useRealTimers();
+  });
+
+  it('aggregates external ids and includes them in the flush payload', () => {
+    jest.useFakeTimers();
+
+    service.debounce('+5511999990000', 'oi', 'inst-1', 'MSG001');
+    service.debounce('+5511999990000', 'tudo bem?', 'inst-1', 'MSG002');
+
+    jest.advanceTimersByTime(3000);
+
+    expect(events.emit).toHaveBeenCalledWith(DomainEvent.DEBOUNCE_FLUSHED, {
+      phone: '+5511999990000',
+      content: 'oi\ntudo bem?',
+      instanceId: 'inst-1',
+      externalIds: ['MSG001', 'MSG002'],
     });
 
     jest.useRealTimers();

@@ -44,7 +44,7 @@ export interface ConversationMetrics {
 export interface ConversationPort {
   findOrCreate(externalPhone: string, instanceId: string): Promise<ConversationEntity>;
   transition(id: string, targetStatus: ConversationStatus, agentId?: string): Promise<ConversationEntity>;
-  handleInboundMessage(externalPhone: string, content: string, type?: string, instanceId?: string): Promise<{ conversation: ConversationEntity; message: MessageEntity }>;
+  handleInboundMessage(externalPhone: string, content: string, type?: string, instanceId?: string, options?: { externalIds?: string[] }): Promise<{ conversation: ConversationEntity; message: MessageEntity }>;
   handleOutboundMessage(conversationId: string, content: string, senderType: string): Promise<MessageEntity>;
   requestHandoff(id: string): Promise<ConversationEntity>;
   assignAgent(id: string, agentId: string): Promise<ConversationEntity>;

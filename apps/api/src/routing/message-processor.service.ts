@@ -3,6 +3,7 @@ import { OnEvent, EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue, Job } from 'bullmq';
 import {
+  DebounceFlushedPayload,
   AIAction, DomainEvent, TracingProvider, RoutingPort,
   ROUTING_PORT, CONVERSATION_PORT, AI_PORT, CHANNEL_PORT, GUARDRAIL_PORT, SUMMARY_PORT,
   PREFERRED_AGENT_PORT,
@@ -48,17 +49,14 @@ export class MessageProcessorService {
   }
 
   @OnEvent(DomainEvent.DEBOUNCE_FLUSHED)
-  async handleDebounceFlushed(payload: {
-    phone: string;
-    content: string;
-    instanceId: string;
-  }) {
+  async handleDebounceFlushed(payload: DebounceFlushedPayload) {
     await this.queue.add(
       'process-message',
       {
         phone: payload.phone,
         content: payload.content,
         instanceId: payload.instanceId,
+        ...(payload.externalIds?.length ? { externalIds: payload.externalIds } : {}),
         timestamp: Date.now(),
       },
       {
@@ -71,9 +69,14 @@ export class MessageProcessorService {
   }
 
   async processJob(
-    job: Job<{ phone: string; content: string; instanceId: string }>,
+    job: Job<{
+      phone: string;
+      content: string;
+      instanceId: string;
+      externalIds?: string[];
+    }>,
   ) {
-    const { phone, content, instanceId } = job.data;
+    const { phone, content, instanceId, externalIds } = job.data;
     const trace = this.tracing.startTrace(`job-${job.id}`, { phone });
 
     try {
@@ -88,6 +91,7 @@ export class MessageProcessorService {
       const spanConversation = trace.startSpan('conversation.handleInbound');
       const { conversation } = await this.conversation.handleInboundMessage(
         phone, sanitized.sanitized, 'text', instanceId,
+        externalIds?.length ? { externalIds } : undefined,
       );
       spanConversation.end({ conversationId: conversation.id, status: conversation.status });
 

@@ -95,7 +95,7 @@ describe('E2E Integration — happy path', () => {
         { provide: ConfigService, useValue: { get: jest.fn() } },
         { provide: getQueueToken('message-processing'), useValue: mockQueue },
         { provide: TRACING_PROVIDER, useValue: new NoopTracingProvider() },
-        { provide: REDIS_CLIENT, useValue: { incr: jest.fn().mockResolvedValue(1), ttl: jest.fn().mockResolvedValue(-1), expire: jest.fn() } },
+        { provide: REDIS_CLIENT, useValue: { incr: jest.fn().mockResolvedValue(1), ttl: jest.fn().mockResolvedValue(-1), expire: jest.fn(), set: jest.fn().mockResolvedValue('OK') } },
         { provide: ROUTING_PORT, useValue: { assignBestAgent: jest.fn().mockResolvedValue({ assigned: false, reason: 'no_agent_available' }) } },
         { provide: PREFERRED_AGENT_PORT, useValue: { resolvePreferredAgent: jest.fn().mockResolvedValue(null) } },
         { provide: CONVERSATION_PORT, useExisting: ConversationService },
@@ -131,7 +131,7 @@ describe('E2E Integration — happy path', () => {
     const result = await controller.handleUazapiWebhook('inst-default', payload, 'test-secret');
 
     expect(result).toEqual({ received: true });
-    expect(debounceService.debounce).toHaveBeenCalledWith('+5511999990000', 'Oi, qual prazo?', 'inst-default');
+    expect(debounceService.debounce).toHaveBeenCalledWith('+5511999990000', 'Oi, qual prazo?', 'inst-default', 'MSG001');
   });
 
   it('processJob orchestrates full pipeline: conversation → AI → channel send', async () => {
@@ -167,6 +167,7 @@ describe('E2E Integration — happy path', () => {
       phone: '+5511999990000',
       content: 'Oi\ntudo bem?',
       instanceId: 'inst-default',
+      externalIds: [],
     });
 
     expect(mockQueue.add).toHaveBeenCalledWith(

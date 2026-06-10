@@ -124,6 +124,7 @@ export class ConversationService {
     content: string,
     type = 'text',
     instanceId: string = DEFAULT_CHANNEL_INSTANCE_ID,
+    options?: { externalIds?: string[] },
   ) {
     let conversation = await this.findOrCreate(externalPhone, instanceId);
 
@@ -142,6 +143,9 @@ export class ConversationService {
         type: type as any,
         sender: 'customer',
         content,
+        ...(options?.externalIds?.length
+          ? { metadata: { externalIds: options.externalIds } }
+          : {}),
       },
     });
 
