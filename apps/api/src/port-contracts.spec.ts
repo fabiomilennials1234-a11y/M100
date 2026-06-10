@@ -28,7 +28,7 @@ describe('Port contracts — compile-time + runtime', () => {
     const methods = [
       'findOrCreate', 'transition', 'handleInboundMessage', 'handleOutboundMessage',
       'requestHandoff', 'assignAgent', 'returnToAi', 'close',
-      'findById', 'findMany', 'getMessages', 'getMetrics',
+      'findById', 'findMany', 'getMessages', 'getMetrics', 'getMetricsTimeline',
     ] as const;
 
     it.each(methods)('%s exists on ConversationService prototype', (method) => {

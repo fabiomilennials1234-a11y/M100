@@ -8,6 +8,7 @@ import {
   isValidTransition,
   DomainEvent,
   DEFAULT_CHANNEL_INSTANCE_ID,
+  MetricsTimelinePoint,
 } from '@motor100/shared';
 import { Conversation, Prisma } from '@prisma/client';
 
@@ -215,6 +216,60 @@ export class ConversationService {
     ]);
 
     return { active, queued, aiHandled, humanHandled, closedToday };
+  }
+
+  /**
+   * Série temporal do dashboard: últimos 14 dias, coorte por dia de criação.
+   * "IA resolveu" = encerrada sem nenhuma mensagem de agente (encerrar
+   * desconecta o agentId, então a presença de mensagem sender='agent' é o
+   * único proxy fiel ao histórico). "Transferida" = tem mensagem de agente
+   * ou está na fila / com humano agora.
+   */
+  async getMetricsTimeline(): Promise<MetricsTimelinePoint[]> {
+    const DAYS = 14;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (DAYS - 1));
+
+    const rows = await this.prisma.$queryRaw<
+      { day: string; created: number; ai_resolved: number; handed_off: number }[]
+    >`
+      SELECT
+        to_char(date_trunc('day', c.created_at), 'YYYY-MM-DD') AS day,
+        count(*)::int AS created,
+        count(*) FILTER (
+          WHERE c.status = 'encerrada' AND NOT EXISTS (
+            SELECT 1 FROM messages m
+            WHERE m.conversation_id = c.id AND m.sender = 'agent'
+          )
+        )::int AS ai_resolved,
+        count(*) FILTER (
+          WHERE c.status IN ('na_fila', 'atendida_humano') OR EXISTS (
+            SELECT 1 FROM messages m
+            WHERE m.conversation_id = c.id AND m.sender = 'agent'
+          )
+        )::int AS handed_off
+      FROM conversations c
+      WHERE c.created_at >= ${start}
+      GROUP BY 1
+      ORDER BY 1
+    `;
+
+    const byDay = new Map(rows.map((r) => [r.day, r]));
+    const timeline: MetricsTimelinePoint[] = [];
+    for (let i = 0; i < DAYS; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const key = d.toISOString().slice(0, 10);
+      const row = byDay.get(key);
+      timeline.push({
+        date: key,
+        created: row?.created ?? 0,
+        aiResolved: row?.ai_resolved ?? 0,
+        handedOff: row?.handed_off ?? 0,
+      });
+    }
+    return timeline;
   }
 
   async handleOutboundMessage(conversationId: string, content: string, senderType: string) {

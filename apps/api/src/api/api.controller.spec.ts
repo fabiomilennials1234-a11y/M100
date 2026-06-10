@@ -116,6 +116,16 @@ describe('ApiController', () => {
     expect(mockConversationService.getMetrics).toHaveBeenCalled();
   });
 
+  it('GET /metrics/timeline delegates to conversationService.getMetricsTimeline', async () => {
+    const points = [{ date: '2026-06-10', created: 5, aiResolved: 3, handedOff: 1 }];
+    mockConversationService.getMetricsTimeline = jest.fn().mockResolvedValue(points);
+
+    const result = await controller.getMetricsTimeline();
+
+    expect(result).toEqual(points);
+    expect(mockConversationService.getMetricsTimeline).toHaveBeenCalled();
+  });
+
   it('POST /conversations/:id/reassign rejects non-supervisor', async () => {
     await expect(
       controller.reassignConversation('conv-1', { agentId: 'agent-2' }, mockReq('attendant')),
