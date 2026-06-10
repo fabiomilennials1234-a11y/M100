@@ -81,8 +81,73 @@ describe('SettingsService', () => {
     ]);
   });
 
+  it.each(['getNumber', 'setNumber'] as const)(
+    '%s rejects an unknown setting key with 400 instead of crashing',
+    async (method) => {
+      const { service, prisma } = setup();
+
+      const call =
+        method === 'getNumber'
+          ? service.getNumber('chave_inexistente' as never)
+          : service.setNumber('chave_inexistente' as never, 5000);
+
+      await expect(call).rejects.toThrow('Configuração desconhecida');
+      expect(prisma.systemSetting.findUnique).not.toHaveBeenCalled();
+      expect(prisma.systemSetting.upsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it('falls back to the factory default when the persisted value is corrupted', async () => {
+    const { service, prisma } = setup();
+    prisma.systemSetting.findUnique.mockResolvedValue({
+      key: 'debounce_window_ms',
+      value: 'not-a-number',
+    });
+
+    await expect(service.getNumber('debounce_window_ms')).resolves.toBe(3000);
+  });
+
   describe('caching', () => {
     afterEach(() => jest.useRealTimers());
+
+    it('deduplicates concurrent cold reads into a single query', async () => {
+      const { service, prisma } = setup();
+
+      const [a, b, c] = await Promise.all([
+        service.getNumber('debounce_window_ms'),
+        service.getNumber('debounce_window_ms'),
+        service.getNumber('debounce_window_ms'),
+      ]);
+
+      expect([a, b, c]).toEqual([3000, 3000, 3000]);
+      expect(prisma.systemSetting.findUnique).toHaveBeenCalledTimes(1);
+    });
+
+    it('serves the stale value instantly after the TTL and refreshes in background', async () => {
+      jest.useFakeTimers();
+      const { service, prisma } = setup();
+      prisma.systemSetting.findUnique.mockResolvedValue({
+        key: 'debounce_window_ms',
+        value: '5000',
+      });
+
+      await service.getNumber('debounce_window_ms');
+
+      jest.advanceTimersByTime(61_000);
+      prisma.systemSetting.findUnique.mockResolvedValue({
+        key: 'debounce_window_ms',
+        value: '8000',
+      });
+
+      // Leitura pós-TTL: valor antigo na hora, sem esperar o banco.
+      await expect(service.getNumber('debounce_window_ms')).resolves.toBe(5000);
+
+      await Promise.resolve(); // microtasks do refresh em background
+      await Promise.resolve();
+
+      await expect(service.getNumber('debounce_window_ms')).resolves.toBe(8000);
+      expect(prisma.systemSetting.findUnique).toHaveBeenCalledTimes(2);
+    });
 
     it('caches reads within the TTL', async () => {
       const { service, prisma } = setup();

@@ -15,7 +15,7 @@
 ║  CHANNEL MODULE                                                                     ║
 ║  ┌─────────────────────┐    ┌──────────────────┐    ┌──────────────────────┐        ║
 ║  │  ChannelController   │───▶│  DebounceService  │───▶│ emit DEBOUNCE_FLUSHED│        ║
-║  │  (webhook receiver)  │    │  (2s window)      │    └──────────┬─────────┘        ║
+║  │  (webhook receiver)  │    │  (janela ms)      │    └──────────┬─────────┘        ║
 ║  └─────────────────────┘    └──────────────────┘               │                   ║
 ║  ┌─────────────────────┐    ┌──────────────────┐               │                   ║
 ║  │  RateLimitGuard      │    │  ChannelService   │◀─────────────┼────── (send)      ║
@@ -160,7 +160,7 @@
                     │  │  Supabase  │  │  Redis (BullMQ)   │   │
                     │  │  Postgres  │  │  rate-limit       │   │
                     │  │  + Prisma  │  │  job queue         │   │
-                    │  │  + pgvec  │  │  debounce state    │   │
+                    │  │  + pgvec  │  │                    │   │
                     │  └───────────┘  └──────────────────┘   │
                     │                                         │
                     │  ┌───────────┐  ┌──────────────────┐   │

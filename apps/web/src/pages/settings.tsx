@@ -264,11 +264,12 @@ function SettingCard({ setting }: { setting: SystemSettingView }) {
   }, [setting.value]);
 
   const inputId = `setting-${setting.key}`;
-  const dirty = seconds * 1000 !== setting.value;
+  const valueMs = Math.round(seconds * 1000);
+  const dirty = valueMs !== setting.value;
 
   function handleSave() {
     update.mutate(
-      { key: setting.key, value: seconds * 1000 },
+      { key: setting.key, value: valueMs },
       {
         onSuccess: () => toast.success('Configuração salva'),
         onError: (error) => toast.error(error.message),
@@ -289,6 +290,7 @@ function SettingCard({ setting }: { setting: SystemSettingView }) {
             <Input
               id={inputId}
               type="number"
+              step={1}
               min={setting.min / 1000}
               max={setting.max / 1000}
               value={seconds}
