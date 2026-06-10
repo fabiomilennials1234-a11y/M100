@@ -165,6 +165,21 @@ describe('ChannelController', () => {
       expect(debounceService.debounce).toHaveBeenCalledTimes(1);
     });
 
+    it('does not consume the dedup mark for skipped non-text messages', async () => {
+      const payload = {
+        ...validPayload,
+        data: {
+          ...validPayload.data,
+          message: { imageMessage: { url: 'http://x' } },
+        },
+      };
+
+      await controller.handleUazapiWebhook(INSTANCE_ID, payload, 'valid-secret');
+
+      expect(redis.set).not.toHaveBeenCalled();
+      expect(debounceService.debounce).not.toHaveBeenCalled();
+    });
+
     it('processes a message without external id, skipping dedup', async () => {
       const payload = {
         ...validPayload,

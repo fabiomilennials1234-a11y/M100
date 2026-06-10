@@ -54,11 +54,6 @@ export class ChannelController {
       return { received: true };
     }
 
-    const externalId: string | undefined = data.key.id;
-    if (externalId && (await this.isDuplicate(externalId))) {
-      return { received: true };
-    }
-
     const phone = '+' + data.key.remoteJid.replace('@s.whatsapp.net', '');
     const content = data.message.conversation
       ?? data.message.extendedTextMessage?.text
@@ -66,6 +61,13 @@ export class ChannelController {
 
     if (!content) {
       this.logger.warn(`Non-text message from ${phone} — skipping (Fase 3)`);
+      return { received: true };
+    }
+
+    // Dedup só para mensagens que serão processadas — mensagem pulada não
+    // pode consumir a marca, senão o retry legítimo dela seria engolido.
+    const externalId: string | undefined = data.key.id;
+    if (externalId && (await this.isDuplicate(externalId))) {
       return { received: true };
     }
 

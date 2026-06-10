@@ -3,6 +3,7 @@ import { OnEvent, EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue, Job } from 'bullmq';
 import {
+  DebounceFlushedPayload,
   AIAction, DomainEvent, TracingProvider, RoutingPort,
   ROUTING_PORT, CONVERSATION_PORT, AI_PORT, CHANNEL_PORT, GUARDRAIL_PORT, SUMMARY_PORT,
   PREFERRED_AGENT_PORT,
@@ -48,12 +49,7 @@ export class MessageProcessorService {
   }
 
   @OnEvent(DomainEvent.DEBOUNCE_FLUSHED)
-  async handleDebounceFlushed(payload: {
-    phone: string;
-    content: string;
-    instanceId: string;
-    externalIds?: string[];
-  }) {
+  async handleDebounceFlushed(payload: DebounceFlushedPayload) {
     await this.queue.add(
       'process-message',
       {

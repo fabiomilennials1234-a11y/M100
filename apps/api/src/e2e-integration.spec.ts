@@ -167,6 +167,7 @@ describe('E2E Integration — happy path', () => {
       phone: '+5511999990000',
       content: 'Oi\ntudo bem?',
       instanceId: 'inst-default',
+      externalIds: [],
     });
 
     expect(mockQueue.add).toHaveBeenCalledWith(

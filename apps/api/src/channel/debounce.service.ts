@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { DomainEvent } from '@motor100/shared';
+import { DebounceFlushedPayload, DomainEvent } from '@motor100/shared';
 
 interface DebounceBuffer {
   messages: string[];
@@ -61,11 +61,12 @@ export class DebounceService {
     const { instanceId, externalIds } = buffer;
     this.buffers.delete(phone);
 
-    this.events.emit(DomainEvent.DEBOUNCE_FLUSHED, {
+    const payload: DebounceFlushedPayload = {
       phone,
       content,
       instanceId,
       externalIds,
-    });
+    };
+    this.events.emit(DomainEvent.DEBOUNCE_FLUSHED, payload);
   }
 }

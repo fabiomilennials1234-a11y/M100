@@ -94,7 +94,7 @@ describe('MessageProcessorService', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('enqueues job on debounce.flushed event', async () => {
-    await service.handleDebounceFlushed({ phone: '+5511999990000', content: 'Oi', instanceId: 'inst-1' });
+    await service.handleDebounceFlushed({ phone: '+5511999990000', content: 'Oi', instanceId: 'inst-1', externalIds: [] });
 
     expect(mockQueue.add).toHaveBeenCalledWith(
       'process-message',
