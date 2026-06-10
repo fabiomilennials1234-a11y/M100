@@ -106,6 +106,36 @@ describe('MessageProcessorService', () => {
     );
   });
 
+  it('carries external ids from the flush event into the job and the persisted message', async () => {
+    await service.handleDebounceFlushed({
+      phone: '+5511999990000',
+      content: 'Oi',
+      instanceId: 'inst-1',
+      externalIds: ['MSG001', 'MSG002'],
+    });
+
+    expect(mockQueue.add).toHaveBeenCalledWith(
+      'process-message',
+      expect.objectContaining({ externalIds: ['MSG001', 'MSG002'] }),
+      expect.anything(),
+    );
+
+    const job = {
+      data: {
+        phone: '+5511999990000',
+        content: 'Oi',
+        instanceId: 'inst-1',
+        externalIds: ['MSG001', 'MSG002'],
+      },
+    };
+    await service.processJob(job as any);
+
+    expect(conversationService.handleInboundMessage).toHaveBeenCalledWith(
+      '+5511999990000', 'clean text', 'text', 'inst-1',
+      { externalIds: ['MSG001', 'MSG002'] },
+    );
+  });
+
   it('processes job: conversation → AI → channel send on respond', async () => {
     const job = {
       data: { phone: '+5511999990000', content: 'Qual prazo?', instanceId: 'inst-1' },
@@ -114,7 +144,7 @@ describe('MessageProcessorService', () => {
     await service.processJob(job as any);
 
     expect(conversationService.handleInboundMessage).toHaveBeenCalledWith(
-      '+5511999990000', 'clean text', 'text', 'inst-1',
+      '+5511999990000', 'clean text', 'text', 'inst-1', undefined,
     );
     expect(aiService.processMessage).toHaveBeenCalledWith('conv-1');
     expect(channelService.send).toHaveBeenCalledWith(
@@ -202,7 +232,7 @@ describe('MessageProcessorService', () => {
       await service.processJob(job as any);
 
       expect(conversationService.handleInboundMessage).toHaveBeenCalledWith(
-        '+5511999990000', 'Meu CPF é [CPF_REDACTED]', 'text', 'inst-1',
+        '+5511999990000', 'Meu CPF é [CPF_REDACTED]', 'text', 'inst-1', undefined,
       );
     });
 

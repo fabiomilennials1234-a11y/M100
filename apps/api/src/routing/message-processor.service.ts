@@ -52,6 +52,7 @@ export class MessageProcessorService {
     phone: string;
     content: string;
     instanceId: string;
+    externalIds?: string[];
   }) {
     await this.queue.add(
       'process-message',
@@ -59,6 +60,7 @@ export class MessageProcessorService {
         phone: payload.phone,
         content: payload.content,
         instanceId: payload.instanceId,
+        ...(payload.externalIds?.length ? { externalIds: payload.externalIds } : {}),
         timestamp: Date.now(),
       },
       {
@@ -71,9 +73,14 @@ export class MessageProcessorService {
   }
 
   async processJob(
-    job: Job<{ phone: string; content: string; instanceId: string }>,
+    job: Job<{
+      phone: string;
+      content: string;
+      instanceId: string;
+      externalIds?: string[];
+    }>,
   ) {
-    const { phone, content, instanceId } = job.data;
+    const { phone, content, instanceId, externalIds } = job.data;
     const trace = this.tracing.startTrace(`job-${job.id}`, { phone });
 
     try {
@@ -88,6 +95,7 @@ export class MessageProcessorService {
       const spanConversation = trace.startSpan('conversation.handleInbound');
       const { conversation } = await this.conversation.handleInboundMessage(
         phone, sanitized.sanitized, 'text', instanceId,
+        externalIds?.length ? { externalIds } : undefined,
       );
       spanConversation.end({ conversationId: conversation.id, status: conversation.status });
 
