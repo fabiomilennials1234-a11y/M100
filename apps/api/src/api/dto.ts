@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsEnum, IsInt } from 'class-validator';
 import { ConversationStatus, OwnerType, AgentAvailability } from '@motor100/shared';
 
 export class SendMessageDto {
@@ -36,4 +36,9 @@ export class ConversationFilterDto {
   @IsOptional()
   @IsString()
   agentId?: string;
+}
+
+export class UpdateSettingDto {
+  @IsInt()
+  value!: number;
 }

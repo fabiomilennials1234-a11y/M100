@@ -30,10 +30,28 @@ const instances = [
   },
 ];
 
+const systemSettings = [
+  {
+    key: 'debounce_window_ms',
+    label: 'Janela de Espera',
+    description:
+      'Tempo de silêncio que o sistema aguarda antes de a IA responder.',
+    value: 3000,
+    defaultValue: 3000,
+    min: 1000,
+    max: 30000,
+  },
+];
+
 function mockEndpoints(list: unknown[]) {
   mockApiFetch.mockImplementation((path: string) => {
     if (path === '/api/instances')
       return Promise.resolve({ ok: true, json: () => Promise.resolve(list) });
+    if (path === '/api/settings')
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(systemSettings),
+      });
     if (path.endsWith('/status'))
       return Promise.resolve({
         ok: true,
@@ -67,6 +85,40 @@ describe('SettingsPage', () => {
     renderSettings();
     await waitFor(() =>
       expect(screen.getByText('Nenhum número conectado')).toBeInTheDocument(),
+    );
+  });
+
+  it('shows the Janela de Espera setting with its value in seconds', async () => {
+    mockEndpoints(instances);
+    renderSettings();
+
+    await waitFor(() =>
+      expect(screen.getByText('Configurações do Sistema')).toBeInTheDocument(),
+    );
+    expect(screen.getByText('Janela de Espera')).toBeInTheDocument();
+    expect(screen.getByLabelText('Janela de Espera (segundos)')).toHaveValue(3);
+  });
+
+  it('saves a setting converting seconds to milliseconds', async () => {
+    const user = userEvent.setup();
+    mockEndpoints(instances);
+    renderSettings();
+    await waitFor(() => screen.getByText('Janela de Espera'));
+
+    const input = screen.getByLabelText('Janela de Espera (segundos)');
+    await user.clear(input);
+    await user.type(input, '10');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() =>
+      expect(mockApiFetch).toHaveBeenCalledWith(
+        '/api/settings/debounce_window_ms',
+        'test-token',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({ value: 10000 }),
+        }),
+      ),
     );
   });
 

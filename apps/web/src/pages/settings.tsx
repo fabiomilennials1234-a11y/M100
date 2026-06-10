@@ -19,6 +19,11 @@ import {
   type ChannelInstance,
   type ConnectionStatus,
 } from '@/hooks/use-instances';
+import {
+  useSystemSettings,
+  useUpdateSetting,
+  type SystemSettingView,
+} from '@/hooks/use-system-settings';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -250,6 +255,93 @@ function ConnectDialog({
   );
 }
 
+function SettingCard({ setting }: { setting: SystemSettingView }) {
+  const update = useUpdateSetting();
+  const [seconds, setSeconds] = useState(setting.value / 1000);
+
+  useEffect(() => {
+    setSeconds(setting.value / 1000);
+  }, [setting.value]);
+
+  const inputId = `setting-${setting.key}`;
+  const dirty = seconds * 1000 !== setting.value;
+
+  function handleSave() {
+    update.mutate(
+      { key: setting.key, value: seconds * 1000 },
+      {
+        onSuccess: () => toast.success('Configuração salva'),
+        onError: (error) => toast.error(error.message),
+      },
+    );
+  }
+
+  return (
+    <Card size="sm">
+      <CardContent className="space-y-3">
+        <div>
+          <p className="text-sm font-medium text-foreground">{setting.label}</p>
+          <p className="text-xs text-muted-foreground">{setting.description}</p>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={inputId}>{setting.label} (segundos)</Label>
+          <div className="flex items-center gap-2">
+            <Input
+              id={inputId}
+              type="number"
+              min={setting.min / 1000}
+              max={setting.max / 1000}
+              value={seconds}
+              onChange={(e) => setSeconds(Number(e.target.value))}
+              className="w-28"
+            />
+            <Button
+              size="sm"
+              onClick={handleSave}
+              disabled={!dirty || update.isPending}
+            >
+              {update.isPending ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                'Salvar'
+              )}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Entre {setting.min / 1000}s e {setting.max / 1000}s
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SystemSettingsSection() {
+  const { agent } = useAuth();
+  const isAdmin = agent?.role === 'admin';
+  const { data: settings } = useSystemSettings(isAdmin);
+
+  if (!isAdmin || !settings?.length) return null;
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold text-foreground">
+          Configurações do Sistema
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Ajustes operacionais globais — valem para todos os números.
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {settings.map((setting) => (
+          <SettingCard key={setting.key} setting={setting} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const { data: instances, isLoading } = useInstances();
   const deleteInstance = useDeleteInstance();
@@ -323,6 +415,8 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       )}
+
+      <SystemSettingsSection />
 
       <ConnectDialog open={connectOpen} onOpenChange={setConnectOpen} />
     </div>
